@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<FlexLayout xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+            x:Class="NestedFlexRepro.XamlRow"
+            HeightRequest="60"
+            BackgroundColor="#E0E0E0">
+
+    <BoxView Color="#606060" WidthRequest="60" HeightRequest="60" />
+
+    <FlexLayout x:Name="Nested" Position="Absolute">
+        <BoxView x:Name="Badge" Color="#FFFF00" WidthRequest="40" HeightRequest="40" />
+    </FlexLayout>
+
+</FlexLayout>
