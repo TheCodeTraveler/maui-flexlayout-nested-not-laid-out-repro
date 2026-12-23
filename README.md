@@ -1,7 +1,7 @@
 # .NET MAUI: changes inside a nested FlexLayout are not shown on Android
 
 Put a `FlexLayout` inside another `FlexLayout`. On Android, a longer `Label` text stays cut off and a view that is added later never appears.
-Some nested layouts are not drawn at all. iOS draws all of them.
+Some nested layouts are not drawn at all. On iOS, only a nested layout with a size is wrong: it loses its background and its taps.
 
 .NET MAUI 11.0.20, .NET SDK 11.0.100, workload set 11.0.100.1.
 
