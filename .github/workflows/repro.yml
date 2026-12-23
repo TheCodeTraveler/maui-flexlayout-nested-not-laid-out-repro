@@ -35,7 +35,11 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          script: ./run.sh android
+          # A slow runner can show "Pixel Launcher isn't responding", which darkens the screenshot
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            ./run.sh android
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
