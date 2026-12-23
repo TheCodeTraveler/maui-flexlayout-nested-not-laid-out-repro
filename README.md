@@ -1,7 +1,9 @@
-# .NET MAUI: changes inside a nested FlexLayout are not shown on Android
+# .NET MAUI: a nested FlexLayout is not laid out again when its content changes (Android)
 
 Put a `FlexLayout` inside another `FlexLayout`. On Android, a longer `Label` text stays cut off and a view that is added later never appears.
-Some nested layouts are not drawn at all. On iOS, only a nested layout with a size is wrong: it loses its background and its taps.
+Some nested layouts are not drawn at all.
+
+On Android and iOS, a nested layout with a size also loses its background and its taps.
 
 .NET MAUI 11.0.20, .NET SDK 11.0.100, workload set 11.0.100.1.
 
@@ -19,7 +21,7 @@ It exits with 0 when the wrong rows are exactly the ones in the table. So a gree
 
 ```xaml
 <FlexLayout HeightRequest="40">
-    <BoxView WidthRequest="60" HeightRequest="40" />
+    <BoxView Color="Gray" WidthRequest="60" HeightRequest="40" />
     <FlexLayout FlexLayout.Grow="1">
         <Label x:Name="StatusLabel" Text="Loading" />
     </FlexLayout>
@@ -41,7 +43,9 @@ Every row has a control row with the same content, where the nested `FlexLayout`
 | `first` | 40x40 with `Start` options, first child | **not drawn** | right |
 | `absolute-code` | no size, `Position` set to `Absolute` after it was added | **not drawn** | right |
 | `absolute-xaml` | no size, `Position="Absolute"` in XAML | drawn, but see below | drawn, but see below |
-| `button` | 120x40 with a background and a `Button` | **no background, the tap is lost** | **no background, the tap is lost** |
+| `button` | 120x40 with `Start` options, a background and a `Button` | **no background, the tap is lost** | **no background, the tap is lost** |
+
+The tap in the `button` row: on Android, the app sends a touch to its window. An iOS app cannot do that, so it asks iOS with `HitTest` which view gets a touch there.
 
 `absolute-xaml` is drawn in 11.0.20 only because `Position` is ignored there
 ([dotnet/maui#42256](https://github.com/dotnet/maui/issues/42256)).
@@ -73,7 +77,7 @@ Put the nested `FlexLayout` in a `Grid`. Set `FlexLayout.Grow`, sizes and option
 
 ```xaml
 <FlexLayout HeightRequest="40">
-    <BoxView WidthRequest="60" HeightRequest="40" />
+    <BoxView Color="Gray" WidthRequest="60" HeightRequest="40" />
     <Grid FlexLayout.Grow="1">
         <FlexLayout>
             <Label x:Name="StatusLabel" Text="Loading" />

@@ -43,5 +43,5 @@ else
 	sips --matchTo '/System/Library/ColorSync/Profiles/sRGB Profile.icc' "$OUT/screen-device-colors.png" --out "$OUT/screen.png" >/dev/null
 fi
 
-cat "$OUT"/app*.log | grep -o "REPRO .*" | tee "$OUT/report.txt"
+cat "$OUT"/app*.log | grep -ao "REPRO .*" | tee "$OUT/report.txt"
 python3 -I check.py "${EXPECT:-$PLATFORM}" "$OUT/report.txt" "$OUT/screen.png" | tee "$OUT/result.txt"
