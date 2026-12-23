@@ -5,6 +5,8 @@ Some nested layouts are not drawn at all.
 
 On Android and iOS, a nested layout with a size also loses its background and its taps.
 
+Issue: [dotnet/maui#42320](https://github.com/dotnet/maui/issues/42320)
+
 .NET MAUI 11.0.20, .NET SDK 11.0.100, workload set 11.0.100.1.
 
 ## Run it
