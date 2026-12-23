@@ -1,0 +1,126 @@
+diff --git a/src/Controls/src/Core/Layout/FlexLayout.cs b/src/Controls/src/Core/Layout/FlexLayout.cs
+index f63be31492..fa2e295204 100644
+--- a/src/Controls/src/Core/Layout/FlexLayout.cs
++++ b/src/Controls/src/Core/Layout/FlexLayout.cs
+@@ -511,9 +511,26 @@ namespace Microsoft.Maui.Controls
+ 			var result = layoutManager.Measure(widthConstraint, heightConstraint);
+ 			InMeasureMode = false;
+ 
++			MeasureNestedFlexLayouts();
++
+ 			return result;
+ 		}
+ 
++		// The engine lays out a nested FlexLayout as part of this one and never measures it. Unmeasured, its
++		// DesiredSize stays 0x0, and Android skips its layout pass whenever its bounds stay the same.
++		void MeasureNestedFlexLayouts()
++		{
++			foreach (var child in this)
++			{
++				if (child is FlexLayout && !child.IsCollapsedForMeasure())
++				{
++					var frame = GetFlexFrame(child);
++					var margin = child.Margin;
++					child.Measure(frame.Width + margin.HorizontalThickness, frame.Height + margin.VerticalThickness);
++				}
++			}
++		}
++
+ 		internal bool InMeasureMode { get; set; }
+ 
+ 		bool IsHorizontalMainAxis => Direction is FlexDirection.Row or FlexDirection.RowReverse;
+diff --git a/src/Controls/tests/Core.UnitTests/Layouts/FlexLayoutTests.cs b/src/Controls/tests/Core.UnitTests/Layouts/FlexLayoutTests.cs
+index 3d500a2f10..201fe4d572 100644
+--- a/src/Controls/tests/Core.UnitTests/Layouts/FlexLayoutTests.cs
++++ b/src/Controls/tests/Core.UnitTests/Layouts/FlexLayoutTests.cs
+@@ -1412,7 +1412,7 @@ namespace Microsoft.Maui.Controls.Core.UnitTests.Layouts
+ 			_ = flexLayout.CrossPlatformMeasure(200, 200);
+ 			flexLayout.CrossPlatformArrange(new Rect(0, 0, 200, 200));
+ 
+-			// A nested FlexLayout is not measured by its parent, so only check its position
++			// The nested FlexLayout has no handler to measure it, so only check its position
+ 			Assert.Equal(new Point(20, 10), nested.Frame.Location);
+ 		}
+ 
+@@ -1524,5 +1524,81 @@ namespace Microsoft.Maui.Controls.Core.UnitTests.Layouts
+ 			Assert.Equal(new Rect(0, 0, 50, 40), flexLayout.GetFlexFrame(first));
+ 			Assert.Equal(new Rect(50, 0, 50, 40), flexLayout.GetFlexFrame(last));
+ 		}
++
++		static FlexLayout CreateHandlerBackedFlexLayout()
++		{
++			var layout = new FlexLayout();
++			var handler = Substitute.For<IViewHandler>();
++			handler.GetDesiredSize(Arg.Any<double>(), Arg.Any<double>())
++				.Returns(args => ((IFlexLayout)layout).CrossPlatformMeasure(args.ArgAt<double>(0), args.ArgAt<double>(1)));
++			layout.Handler = handler;
++
++			return layout;
++		}
++
++		[Theory]
++		[InlineData(LayoutAlignment.Fill)]
++		[InlineData(LayoutAlignment.Start)]
++		public void NestedFlexLayoutIsArrangedAtItsExplicitSize(LayoutAlignment alignment)
++		{
++			var outer = SetUpNestedPositionTest(out _);
++			var nested = CreateHandlerBackedFlexLayout();
++			nested.WidthRequest = 100;
++			nested.HeightRequest = 60;
++			nested.HorizontalOptions = new LayoutOptions(alignment, false);
++			nested.VerticalOptions = new LayoutOptions(alignment, false);
++			outer.Insert(0, nested);
++
++			_ = outer.CrossPlatformMeasure(300, 200);
++			outer.CrossPlatformArrange(new Rect(0, 0, 300, 200));
++
++			Assert.Equal(new Rect(0, 0, 100, 60), nested.Frame);
++		}
++
++		[Fact]
++		public void NestedFlexLayoutMarginIsNotPartOfItsExplicitSize()
++		{
++			var outer = SetUpNestedPositionTest(out _);
++			var nested = CreateHandlerBackedFlexLayout();
++			nested.WidthRequest = 100;
++			nested.HeightRequest = 60;
++			nested.Margin = new Thickness(10, 5);
++			outer.Insert(0, nested);
++
++			_ = outer.CrossPlatformMeasure(300, 200);
++			outer.CrossPlatformArrange(new Rect(0, 0, 300, 200));
++
++			Assert.Equal(new Rect(10, 5, 100, 60), nested.Frame);
++		}
++
++		[Fact]
++		public void EveryLevelOfNestedFlexLayoutsIsMeasured()
++		{
++			var outer = SetUpNestedPositionTest(out _);
++			var middle = CreateHandlerBackedFlexLayout();
++			var inner = CreateHandlerBackedFlexLayout();
++			inner.Position = FlexPosition.Absolute;
++			middle.Add(inner);
++			outer.Add(middle);
++
++			_ = outer.CrossPlatformMeasure(300, 200);
++
++			// Android arranges the content of a layout whose bounds stay the same only after a measure
++			middle.Handler.ReceivedWithAnyArgs().GetDesiredSize(default, default);
++			inner.Handler.ReceivedWithAnyArgs().GetDesiredSize(default, default);
++		}
++
++		[Fact]
++		public void CollapsedNestedFlexLayoutIsNotMeasured()
++		{
++			var outer = SetUpNestedPositionTest(out _);
++			var nested = CreateHandlerBackedFlexLayout();
++			nested.IsVisible = false;
++			outer.Add(nested);
++
++			_ = outer.CrossPlatformMeasure(300, 200);
++
++			nested.Handler.DidNotReceiveWithAnyArgs().GetDesiredSize(default, default);
++		}
+ 	}
+ }

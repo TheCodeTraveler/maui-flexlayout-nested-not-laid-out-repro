@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # usage: ./run.sh android   (needs a running emulator; set ANDROID_SERIAL if more than one device)
 #        ./run.sh ios       (uses SIM_UDID, or the booted simulator)
+# EXPECT=fixed or EXPECT=android-net11 checks another .NET MAUI build
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -43,4 +44,4 @@ else
 fi
 
 cat "$OUT"/app*.log | grep -o "REPRO .*" | tee "$OUT/report.txt"
-python3 -I check.py "$PLATFORM" "$OUT/report.txt" "$OUT/screen.png" | tee "$OUT/result.txt"
+python3 -I check.py "${EXPECT:-$PLATFORM}" "$OUT/report.txt" "$OUT/screen.png" | tee "$OUT/result.txt"

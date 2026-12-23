@@ -4,7 +4,7 @@ public partial class XamlRow : FlexLayout
 {
 	public XamlRow() => InitializeComponent();
 
-	public FlexLayout NestedLayout => Nested;
+	public FlexLayout Overlay => OverlayLayout;
 
-	public BoxView NestedBadge => Badge;
+	public BoxView Badge => BadgeView;
 }

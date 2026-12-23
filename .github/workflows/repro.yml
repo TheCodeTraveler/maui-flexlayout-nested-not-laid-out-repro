@@ -42,7 +42,7 @@ jobs:
           path: artifacts/android
 
   ios-control:
-    name: iOS control is clean
+    name: iOS shows only the lost background and tap
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
